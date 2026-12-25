@@ -81,7 +81,7 @@ const scrollBehavior = () =>
  * @param {() => void} [props.onBlocked]   La personne vient d'être bloquée : quitter la conversation. Absent = pas de
  *                                      bouton "Signaler ou bloquer".
  * @param {string} [props.backHref]     Lien retour (mobile). Défaut `/messages`.
- * @param {() => void} [props.onBack]   Appelé au clic sur retour, en plus de la navigation.
+ * @param {(event) => void} [props.onBack]   Appelé au clic sur retour, avant la navigation (annulable par preventDefault).
  * @param {'h1'|'h2'} [props.headingLevel]  Défaut 'h2' (la page porte déjà un h1 "Messages").
  * @param {number} [props.now]          Horloge injectée (tests, captures).
  *
