@@ -1,8 +1,11 @@
 const express = require('express');
 const Joi = require('joi');
+const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const db = require('../database/db');
 const { requireAuth } = require('../middleware/auth');
+const { deleteAccountLimiter, reportLimiter } = require('../middleware/rateLimit');
+const moderation = require('../services/moderation');
 const { uploadProfilePhoto, deleteProfilePhoto } = require('../services/storage');
 
 const router = express.Router();
@@ -12,7 +15,7 @@ const INTENTS = ['romantic', 'friendship'];
 const PUBLIC_FIELDS = `
   id, email, first_name, avatar_url, age, city,
   intent, gender, looking_for, is_verified, is_premium,
-  created_at, updated_at
+  created_at, updated_at, (password_hash IS NOT NULL) AS has_password
 `;
 
 const upload = multer({
@@ -102,6 +105,82 @@ router.post('/me/photo', requireAuth, upload.single('photo'), async (req, res, n
     res.json({ user: result.rows[0] });
   } catch (err) {
     next(err);
+  }
+});
+
+const deleteSchema = Joi.object({ password: Joi.string().allow('') });
+
+// DELETE /api/users/me — suppression définitive du compte
+router.delete('/me', requireAuth, deleteAccountLimiter, async (req, res, next) => {
+  try {
+    const { error, value } = deleteSchema.validate(req.body || {});
+    if (error) return res.status(400).json({ error: error.details[0].message });
+
+    const { rows } = await db.query('SELECT password_hash, avatar_url FROM users WHERE id = $1', [req.userId]);
+    const user = rows[0];
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+
+    // Les comptes créés via Spotify/Deezer n'ont pas de mot de passe.
+    // 403 et non 401 : la session reste valide, les apps ne déconnectent pas.
+    if (user.password_hash) {
+      const valid = await bcrypt.compare(value.password || '', user.password_hash);
+      if (!valid) return res.status(403).json({ error: 'Mot de passe incorrect' });
+    }
+
+    // Les FK ON DELETE CASCADE effacent profil musical, titres, likes, matchs,
+    // conversations, messages, jetons, blocages et activité.
+    await db.withTransaction(async (client) => {
+      await client.query('DELETE FROM users WHERE id = $1', [req.userId]);
+      await client.query('INSERT INTO account_deletions DEFAULT VALUES');
+    });
+    if (user.avatar_url) await deleteProfilePhoto(user.avatar_url);
+
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const userIdSchema = Joi.string().uuid().required();
+
+const reportSchema = Joi.object({
+  reason: Joi.string().valid(...moderation.REPORT_REASONS).required(),
+  details: Joi.string().trim().max(1000).allow(null, ''),
+});
+
+function handleModerationError(err, res, next) {
+  if (err instanceof moderation.ModerationError) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  next(err);
+}
+
+// POST /api/users/:id/block
+router.post('/:id/block', requireAuth, async (req, res, next) => {
+  try {
+    if (userIdSchema.validate(req.params.id).error) {
+      return res.status(400).json({ error: "id d'utilisateur invalide" });
+    }
+    await moderation.blockUser(req.userId, req.params.id);
+    res.json({ blocked: true });
+  } catch (err) {
+    handleModerationError(err, res, next);
+  }
+});
+
+// POST /api/users/:id/report — signale ET bloque
+router.post('/:id/report', requireAuth, reportLimiter, async (req, res, next) => {
+  try {
+    if (userIdSchema.validate(req.params.id).error) {
+      return res.status(400).json({ error: "id d'utilisateur invalide" });
+    }
+    const { error, value } = reportSchema.validate(req.body);
+    if (error) return res.status(400).json({ error: error.details[0].message });
+
+    await moderation.reportUser(req.userId, req.params.id, value);
+    res.status(201).json({ reported: true, blocked: true });
+  } catch (err) {
+    handleModerationError(err, res, next);
   }
 });
 

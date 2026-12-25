@@ -1,6 +1,7 @@
 const express = require('express');
 const Joi = require('joi');
 const { requireAuth } = require('../middleware/auth');
+const { trackActivity } = require('../middleware/activity');
 const matching = require('../services/matching');
 
 const router = express.Router();
@@ -17,7 +18,7 @@ function handleMatchingError(err, res, next) {
 }
 
 // GET /api/matching/discover — profils à découvrir avec score
-router.get('/discover', requireAuth, async (req, res, next) => {
+router.get('/discover', requireAuth, trackActivity, async (req, res, next) => {
   try {
     const candidates = await matching.getDiscoverCandidates(req.userId);
     res.json({ candidates });

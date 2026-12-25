@@ -1,0 +1,42 @@
+name: Chiffres de la bêta
+
+# Lancement manuel (onglet Actions → "Chiffres de la bêta" → Run workflow).
+# Lecture seule : affiche des totaux, aucune donnée personnelle.
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Inscrits à partir du (AAAA-MM-JJ), vide = depuis le début'
+        type: string
+        default: ''
+
+env:
+  NODE_VERSION: '20.x'
+
+jobs:
+  stats:
+    name: Afficher les chiffres
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install API dependencies
+        run: npm ci --workspace=apps/api
+
+      - name: Chiffres
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NODE_ENV: production
+          SINCE: ${{ inputs.since }}
+        run: node src/database/beta-stats.js "--since=$SINCE"

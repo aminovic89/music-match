@@ -152,7 +152,9 @@ export default function Home() {
             <LogoMark className="size-6 rounded-lg" />
             Music Match
           </span>
-          <span>La rencontre par la musique.</span>
+          <Link href="/confidentialite" className="rounded underline underline-offset-2 hover:text-fg">
+            Confidentialité
+          </Link>
         </div>
       </footer>
     </div>

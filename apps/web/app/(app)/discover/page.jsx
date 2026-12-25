@@ -12,6 +12,7 @@ import { LogoMark } from '@/components/Logo';
 import PageContainer from '@/components/PageContainer';
 import PageHeader from '@/components/PageHeader';
 import { EmptyState, LoadingState } from '@/components/States';
+import SafetyDialog from '@/components/SafetyDialog';
 import TasteChips, { sharedAnnouncement } from '@/components/TasteChips';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -26,6 +27,7 @@ export default function DiscoverPage() {
   const [candidates, setCandidates] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [matchCelebration, setMatchCelebration] = useState(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   const fetchDiscover = useCallback(async (authToken) => {
     try {
@@ -230,12 +232,26 @@ export default function DiscoverPage() {
                 Liker
               </Button>
             </div>
+            <Button variant="ghost" onClick={() => setSafetyOpen(true)} disabled={liking} className="mt-2 text-sm">
+              <Icon name="flag" className="size-4" />
+              Signaler ou bloquer
+            </Button>
           </div>
           {/* Annonce le changement de profil aux lecteurs d'écran */}
           <p className="sr-only" aria-live="polite">
             {candidate.first_name}, {candidate.age} ans, {Math.round(candidate.score * 100)}% compatible
             {sharedAnnouncement(candidate) ? `, ${sharedAnnouncement(candidate)}` : ''}
           </p>
+          {safetyOpen && (
+            <SafetyDialog
+              user={candidate}
+              onClose={() => setSafetyOpen(false)}
+              onDone={() => {
+                setSafetyOpen(false);
+                setCurrentIndex((i) => i + 1);
+              }}
+            />
+          )}
         </article>
       ) : (
         <EmptyState

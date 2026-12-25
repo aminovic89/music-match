@@ -92,7 +92,7 @@ describe('GET /api/matching/discover', () => {
     expect(res.status).toBe(404);
   });
 
-  it('retourne les candidats compatibles et exclut ceux sous le seuil', async () => {
+  it("retourne tous les candidats, les plus compatibles d'abord, sans seuil", async () => {
     const res = await request(app)
       .get('/api/matching/discover')
       .set('Authorization', `Bearer ${tokenA}`);
@@ -100,7 +100,8 @@ describe('GET /api/matching/discover', () => {
     expect(res.status).toBe(200);
     const ids = res.body.candidates.map((c) => c.id);
     expect(ids).toContain(userB);
-    expect(ids).not.toContain(userD);
+    expect(ids).toContain(userD);
+    expect(ids.indexOf(userB)).toBeLessThan(ids.indexOf(userD));
 
     const candidateB = res.body.candidates.find((c) => c.id === userB);
     expect(candidateB.score).toBeGreaterThanOrEqual(0.8);

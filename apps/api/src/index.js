@@ -2,6 +2,7 @@ require('dotenv').config();
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const app = require('./app');
+const { startPurge } = require('./services/purge');
 
 const httpServer = createServer(app);
 
@@ -15,6 +16,7 @@ require('./socket/chat')(io);
 const PORT = process.env.PORT || 3000;
 httpServer.listen(PORT, () => {
   console.log(`Music Match API running on port ${PORT}`);
+  startPurge();
 });
 
 module.exports = { app, httpServer };

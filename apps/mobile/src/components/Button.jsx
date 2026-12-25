@@ -20,7 +20,7 @@ export default function Button({
 }) {
   const isDisabled = disabled || loading;
   const textColor =
-    variant === 'primary' ? colors.onAccent : variant === 'ghost' ? colors.textMuted : colors.text;
+    variant === 'primary' || variant === 'danger' ? colors.onAccent : variant === 'ghost' ? colors.textMuted : colors.text;
 
   return (
     <Pressable
@@ -35,6 +35,7 @@ export default function Button({
         styles.base,
         variant === 'primary' && [accentGradient, shadow.glow],
         variant === 'secondary' && styles.secondary,
+        variant === 'danger' && styles.dangerSolid,
         variant === 'ghost' && styles.ghost,
         pressed && pressedStyles[variant],
         isDisabled && styles.disabled,
@@ -53,6 +54,7 @@ const pressedStyles = StyleSheet.create({
   // Pas de filtre brightness en RN : on assombrit via l'opacité.
   primary: { opacity: 0.88 },
   secondary: { backgroundColor: colors.line },
+  danger: { opacity: 0.88 },
   ghost: { backgroundColor: colors.surface2 },
 });
 
@@ -70,6 +72,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.lineStrong,
   },
+  // Blanc sur ce rouge : 6,5:1 (action destructive confirmée).
+  dangerSolid: { backgroundColor: '#b91c1c' },
   ghost: {
     minHeight: touch.min,
     paddingHorizontal: spacing.md,

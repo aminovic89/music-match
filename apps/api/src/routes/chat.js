@@ -1,6 +1,7 @@
 const express = require('express');
 const Joi = require('joi');
 const { requireAuth } = require('../middleware/auth');
+const { trackActivity } = require('../middleware/activity');
 const chat = require('../services/chat');
 
 const router = express.Router();
@@ -15,7 +16,7 @@ function handleChatError(err, res, next) {
 }
 
 // GET /api/chat/conversations — liste des conversations
-router.get('/conversations', requireAuth, async (req, res, next) => {
+router.get('/conversations', requireAuth, trackActivity, async (req, res, next) => {
   try {
     const conversations = await chat.getUserConversations(req.userId);
     res.json({ conversations });

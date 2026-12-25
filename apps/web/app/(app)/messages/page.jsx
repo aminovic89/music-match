@@ -37,7 +37,18 @@ function Messages() {
     null;
   const conversation = useOpenConversation(selected);
 
-  return <MessagesLayout list={list} conversation={conversation} />;
+  // La conversation bloquée disparaît de la liste renvoyée par l'API.
+  const handleBlocked = () => {
+    router.replace('/messages');
+    refreshConversations();
+  };
+
+  return (
+    <MessagesLayout
+      list={list}
+      conversation={conversation && { ...conversation, onBlocked: handleBlocked }}
+    />
+  );
 }
 
 export default function MessagesPage() {

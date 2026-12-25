@@ -4,13 +4,12 @@ jest.mock('../database/db', () => ({ query: jest.fn(), withTransaction: jest.fn(
 const db = require('../database/db');
 const { getDiscoverCandidates } = require('../services/matching');
 
-// Profils audio identiques : le score dépasse le seuil même sans artiste/mood en commun
 const BASE = { top_genres: ['pop'], avg_energy: 0.7, avg_valence: 0.6, avg_tempo: 120 };
 
 function setup(myProfile, candidates) {
   db.query.mockReset();
   db.query
-    .mockResolvedValueOnce({ rows: [{ intent: 'romantic', gender: null, looking_for: null, is_premium: true }] })
+    .mockResolvedValueOnce({ rows: [{ intent: 'romantic', gender: null, looking_for: null }] })
     .mockResolvedValueOnce({ rows: [{ ...BASE, ...myProfile }] })
     .mockResolvedValueOnce({
       rows: candidates.map((c, i) => ({

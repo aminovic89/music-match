@@ -10,6 +10,7 @@
     "test:watch": "jest --watch",
     "db:migrate": "node src/database/migrate.js",
     "db:seed": "node src/database/seed.js",
+    "stats:beta": "node src/database/beta-stats.js",
     "db:recompute-profiles": "node src/database/recompute-profiles.js"
   },
   "dependencies": {

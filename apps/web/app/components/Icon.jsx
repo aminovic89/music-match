@@ -68,6 +68,7 @@ const PATHS = {
       <path d="m11.5 16 1 1L22 7.5" />
     </>
   ),
+  flag: <path d="M5 21V4M5 4h13l-2.5 4.5L18 13H5" />,
   pencil: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
   logout: (
     <>

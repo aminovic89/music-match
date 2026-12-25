@@ -5,6 +5,9 @@ import Button from '../components/Button';
 import TextField from '../components/TextField';
 import Section from '../components/Section';
 import FormAlert from '../components/Alert';
+import DeleteAccount from '../components/DeleteAccount';
+import TextLink from '../components/TextLink';
+import { openPrivacy } from '../privacy';
 import ProfilePhoto from './ProfilePhoto';
 import { RadioGroup, RadioCard, RadioChip } from '../components/Choice';
 import { colors, spacing, fontSize, typography } from '../theme';
@@ -22,9 +25,11 @@ const GENDERS = [
   { id: 'other', label: 'Autre' },
 ];
 
-export default function ProfileScreen({ onBack }) {
+// `onDeleted` : compte supprimé, fermer la session.
+export default function ProfileScreen({ onBack, onDeleted }) {
   useHardwareBack(onBack);
   const [form, setForm] = useState(null);
+  const [hasPassword, setHasPassword] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -34,6 +39,7 @@ export default function ProfileScreen({ onBack }) {
     apiClient.getMe()
       .then((data) => {
         setAvatarUrl(data.user.avatar_url || null);
+        setHasPassword(data.user.has_password !== false);
         setForm({
           first_name: data.user.first_name || '',
           age: data.user.age ? String(data.user.age) : '',
@@ -187,6 +193,9 @@ export default function ProfileScreen({ onBack }) {
             ))}
           </RadioGroup>
         </Section>
+
+        <DeleteAccount hasPassword={hasPassword} onDeleted={onDeleted} />
+        <TextLink title="Comment nous utilisons tes données" onPress={openPrivacy} />
       </View>
     </Screen>
   );

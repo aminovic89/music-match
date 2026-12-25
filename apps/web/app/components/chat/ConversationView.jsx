@@ -7,6 +7,7 @@ import Button, { Spinner, focusRing } from '../Button';
 import FormAlert from '../Alert';
 import Icon from '../Icon';
 import { LoadingState } from '../States';
+import SafetyDialog from '../SafetyDialog';
 import Composer from './Composer';
 import MessageBubble, { DaySeparator, EphemeralNotice, TypingIndicator } from './MessageBubble';
 import {
@@ -77,6 +78,8 @@ const scrollBehavior = () =>
  * @param {(tempId: string) => void} [props.onRetry]  "Réessayer" sur un message `failed` (reçoit `tempId`, sinon `id`).
  * @param {() => void} [props.onTyping]      Début de saisie (une fois par rafale) → émettre `typing`.
  * @param {() => void} [props.onStopTyping]  3 s sans frappe, champ vidé, envoi, perte de focus, démontage → `stop_typing`.
+ * @param {() => void} [props.onBlocked]   La personne vient d'être bloquée : quitter la conversation. Absent = pas de
+ *                                      bouton "Signaler ou bloquer".
  * @param {string} [props.backHref]     Lien retour (mobile). Défaut `/messages`.
  * @param {() => void} [props.onBack]   Appelé au clic sur retour, en plus de la navigation.
  * @param {'h1'|'h2'} [props.headingLevel]  Défaut 'h2' (la page porte déjà un h1 "Messages").
@@ -119,6 +122,7 @@ export default function ConversationView({
   onRetry,
   onTyping,
   onStopTyping,
+  onBlocked,
   backHref = '/messages',
   onBack,
   headingLevel: Heading = 'h2',
@@ -131,6 +135,7 @@ export default function ConversationView({
   const subtitle = peerSubtitle(peer);
 
   const [draft, setDraft] = useState('');
+  const [safetyOpen, setSafetyOpen] = useState(false);
   // Clé du dernier message au moment où l'utilisateur a quitté le bas du
   // fil (null = il suit la conversation).
   const [away, setAway] = useState(null);
@@ -263,7 +268,19 @@ export default function ConversationView({
             {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
           </div>
         </div>
+        {onBlocked && peer && (
+          <button
+            type="button"
+            onClick={() => setSafetyOpen(true)}
+            aria-label={`Signaler ou bloquer ${name}`}
+            title="Signaler ou bloquer"
+            className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg ${focusRing}`}
+          >
+            <Icon name="flag" />
+          </button>
+        )}
       </header>
+      {safetyOpen && <SafetyDialog user={peer} onClose={() => setSafetyOpen(false)} onDone={onBlocked} />}
 
       {/* État de la connexion : toujours monté pour être annoncé. */}
       <div role="status">

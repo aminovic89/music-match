@@ -6,6 +6,7 @@ import Button from '../../components/Button';
 import TextField, { PasswordField } from '../../components/TextField';
 import TextLink from '../../components/TextLink';
 import FormAlert from '../../components/Alert';
+import { openPrivacy } from '../../privacy';
 import { colors, fontSize, spacing } from '../../theme';
 
 export default function RegisterScreen({ onSuccess, onNavigateLogin }) {
@@ -116,6 +117,7 @@ export default function RegisterScreen({ onSuccess, onNavigateLogin }) {
         />
 
         <Text style={styles.note}>Réservé aux 18 ans et plus.</Text>
+        <TextLink title="Comment nous utilisons tes données" onPress={openPrivacy} style={styles.privacy} />
       </View>
     </AuthScreen>
   );
@@ -129,5 +131,6 @@ const styles = StyleSheet.create({
   age: { width: 104 },
   submit: { marginTop: spacing.xs },
   note: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center' },
+  privacy: { alignSelf: 'center' },
   footerText: { color: colors.textMuted, fontSize: fontSize.sm },
 });
