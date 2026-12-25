@@ -37,7 +37,27 @@ function Messages() {
     null;
   const conversation = useOpenConversation(selected);
 
-  return <MessagesLayout list={list} conversation={conversation} />;
+  // Retour à la liste via l'historique natif (synchronisé avec
+  // useSearchParams) : après un rechargement sur /messages?c=…, le routeur
+  // garde les paramètres et une navigation vers /messages reste sans effet.
+  const handleBack = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // ouverture dans un nouvel onglet
+    e.preventDefault();
+    window.history.pushState(null, '', '/messages');
+  };
+
+  // La conversation bloquée disparaît de la liste renvoyée par l'API.
+  const handleBlocked = () => {
+    window.history.replaceState(null, '', '/messages');
+    refreshConversations();
+  };
+
+  return (
+    <MessagesLayout
+      list={list}
+      conversation={conversation && { ...conversation, onBack: handleBack, onBlocked: handleBlocked }}
+    />
+  );
 }
 
 export default function MessagesPage() {

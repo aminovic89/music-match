@@ -6,6 +6,7 @@ const VARIANTS = {
     'text-white bg-linear-to-r from-accent to-accent-2 shadow-glow hover:brightness-110 active:brightness-95',
   secondary:
     'text-fg bg-surface-2 border border-line-strong hover:bg-line active:bg-surface',
+  danger: 'text-white bg-red-700 hover:bg-red-600 active:bg-red-800',
   ghost: 'text-muted hover:text-fg hover:bg-surface-2',
 };
 

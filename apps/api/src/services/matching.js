@@ -2,10 +2,10 @@ const db = require('../database/db');
 const { sendMatchEmail } = require('./email');
 const { computeMatchScore } = require('@music-match/shared/src/scoring');
 
-const DEFAULT_MATCH_THRESHOLD = parseFloat(process.env.DEFAULT_MATCH_THRESHOLD || '0.80');
-const PREMIUM_MATCH_THRESHOLD = parseFloat(process.env.PREMIUM_MATCH_THRESHOLD || '0.60');
 const DAILY_MATCH_LIMIT = parseInt(process.env.DAILY_MATCH_LIMIT || '5', 10);
-const DISCOVER_POOL_SIZE = 50;
+// Le score est calculé pour tout le vivier, puis on garde les meilleurs. Au-delà
+// de 1000 profils éligibles, seuls les plus récents sont notés.
+const DISCOVER_POOL_SIZE = 1000;
 const DISCOVER_RESULT_SIZE = 20;
 const MAX_SHARED_ARTISTS = 5;
 const MAX_SHARED_MOODS = 3;
@@ -51,7 +51,7 @@ async function getMusicProfile(userId) {
 
 async function getDiscoverCandidates(userId) {
   const meResult = await db.query(
-    `SELECT intent, gender, looking_for, is_premium FROM users WHERE id = $1`,
+    `SELECT intent, gender, looking_for FROM users WHERE id = $1`,
     [userId]
   );
   if (meResult.rows.length === 0) {
@@ -79,12 +79,18 @@ async function getDiscoverCandidates(userId) {
          FROM matches
          WHERE (user_a_id = $1 OR user_b_id = $1) AND status = 'active' AND expires_at > NOW()
        )
+       AND NOT EXISTS (
+         SELECT 1 FROM blocks b
+         WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+            OR (b.blocker_id = u.id AND b.blocked_id = $1)
+       )
+     ORDER BY u.created_at DESC, u.id
      LIMIT $5`,
     [userId, me.intent, me.looking_for, me.gender, DISCOVER_POOL_SIZE]
   );
 
-  const threshold = me.is_premium ? PREMIUM_MATCH_THRESHOLD : DEFAULT_MATCH_THRESHOLD;
-
+  // Pas de seuil minimal : avec peu d'inscrits, il laisserait la découverte
+  // vide. Le classement par score suffit à montrer les meilleurs d'abord.
   return candidatesResult.rows
     .map((c) => ({
       id: c.id,
@@ -98,7 +104,6 @@ async function getDiscoverCandidates(userId) {
       top_artists: (c.top_artists || []).slice(0, 5),
       top_moods: (c.top_moods || []).slice(0, 3),
     }))
-    .filter((c) => c.score >= threshold)
     .sort((a, b) => b.score - a.score)
     .slice(0, DISCOVER_RESULT_SIZE);
 }
@@ -126,7 +131,14 @@ async function likeUser(fromUserId, toUserId) {
     throw new MatchingError(400, 'Impossible de te liker toi-même');
   }
 
-  const targetResult = await db.query('SELECT id FROM users WHERE id = $1', [toUserId]);
+  // Un profil bloqué (dans un sens ou l'autre) répond comme s'il n'existait pas.
+  const targetResult = await db.query(
+    `SELECT id FROM users u WHERE u.id = $1 AND NOT EXISTS (
+       SELECT 1 FROM blocks b
+       WHERE (b.blocker_id = $2 AND b.blocked_id = $1) OR (b.blocker_id = $1 AND b.blocked_id = $2)
+     )`,
+    [toUserId, fromUserId]
+  );
   if (targetResult.rows.length === 0) {
     throw new MatchingError(404, 'Utilisateur introuvable');
   }

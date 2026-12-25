@@ -169,4 +169,39 @@ async function sendMatchEmail(user, matchedUser) {
   });
 }
 
-module.exports = { sendPasswordResetEmail, sendMatchEmail };
+const REPORT_REASON_LABELS = {
+  fake_profile: 'Faux profil',
+  harassment: 'Harcèlement ou menaces',
+  inappropriate: 'Contenu ou propos déplacés',
+  minor: 'Semble avoir moins de 18 ans',
+  spam: 'Spam ou arnaque',
+  other: 'Autre raison',
+};
+
+/**
+ * Prévient l'équipe d'un nouveau signalement (MODERATION_EMAIL). Seuls des
+ * identifiants partent par email, jamais le nom ni l'adresse des personnes.
+ */
+async function sendReportEmail(report) {
+  const to = process.env.MODERATION_EMAIL;
+  if (!to) {
+    console.warn(`[report] MODERATION_EMAIL absente : signalement ${report.id} enregistré sans notification.`);
+    return;
+  }
+  const reason = REPORT_REASON_LABELS[report.reason] || report.reason;
+
+  await sendEmail({ email: to }, `Signalement Music Match : ${reason}`, {
+    title: 'Nouveau signalement',
+    greeting: 'Bonjour,',
+    paragraphs: [
+      `Motif : ${reason}`,
+      `Détails : ${report.details || 'aucun'}`,
+      `Personne signalée : ${report.reported_id}`,
+      `Signalement : ${report.id}`,
+    ],
+    cta: { label: 'Ouvrir Music Match', url: FRONTEND_URL },
+    note: "Les messages s'effacent 24 h après leur envoi : pense à vérifier rapidement. Une fois traité, renseigne handled_at dans la table reports.",
+  });
+}
+
+module.exports = { sendPasswordResetEmail, sendMatchEmail, sendReportEmail };

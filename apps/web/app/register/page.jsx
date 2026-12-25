@@ -106,7 +106,10 @@ export default function RegisterPage() {
           {loading ? 'Création...' : 'Créer mon compte'}
         </Button>
 
-        <p className="text-center text-xs text-muted">Réservé aux 18 ans et plus.</p>
+        <p className="text-center text-xs text-muted">
+          Réservé aux 18 ans et plus.{' '}
+          <TextLink href="/confidentialite">Comment nous utilisons tes données</TextLink>
+        </p>
       </form>
     </AuthShell>
   );

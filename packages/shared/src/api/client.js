@@ -48,6 +48,15 @@ class ApiClient {
   getMe() { return this.request('GET', '/api/users/me'); }
   updateMe(payload) { return this.request('PATCH', '/api/users/me', payload); }
 
+  // `password` : inutile pour un compte sans mot de passe (Spotify/Deezer).
+  deleteAccount(password) { return this.request('DELETE', '/api/users/me', { password: password || '' }); }
+
+  // Sécurité : signaler bloque aussi la personne.
+  blockUser(userId) { return this.request('POST', `/api/users/${encodeURIComponent(userId)}/block`); }
+  reportUser(userId, reason, details) {
+    return this.request('POST', `/api/users/${encodeURIComponent(userId)}/report`, { reason, details: details || '' });
+  }
+
   // Photo de profil : `file` = { uri, name, type } (React Native) ou Blob/File (web).
   uploadPhoto(file) {
     const form = new FormData();

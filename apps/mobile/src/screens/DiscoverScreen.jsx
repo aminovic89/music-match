@@ -6,6 +6,7 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import Avatar from '../components/Avatar';
 import Compatibility from '../components/Compatibility';
+import SafetySheet from '../components/SafetySheet';
 import TasteChips, { sharedAnnouncement } from '../components/TasteChips';
 import { LoadingState, EmptyState } from '../components/States';
 import { LogoMark } from '../components/Logo';
@@ -25,6 +26,7 @@ export default function DiscoverScreen({ onNavigateMatches, onNavigateMusic, onU
   const [candidates, setCandidates] = useState([]);
   const [index, setIndex] = useState(0);
   const [celebration, setCelebration] = useState(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const likingRef = useRef(false);
   const mounted = useRef(true);
@@ -196,7 +198,24 @@ export default function DiscoverScreen({ onNavigateMatches, onNavigateMusic, onU
               <Button title="Passer" variant="secondary" onPress={pass} disabled={liking} style={styles.action} />
               <Button title="Liker" onPress={like} loading={liking} style={styles.action} />
             </View>
+            <Button
+              title="Signaler ou bloquer"
+              variant="ghost"
+              onPress={() => setSafetyOpen(true)}
+              disabled={liking}
+              style={styles.safety}
+            />
           </Card>
+          {safetyOpen ? (
+            <SafetySheet
+              user={candidate}
+              onClose={() => setSafetyOpen(false)}
+              onDone={() => {
+                setSafetyOpen(false);
+                setIndex((i) => i + 1);
+              }}
+            />
+          ) : null}
         </View>
       ) : (
         !error && (
@@ -250,6 +269,7 @@ const styles = StyleSheet.create({
   },
   block: { marginTop: spacing.xl },
   actions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xl },
+  safety: { marginTop: spacing.sm },
   action: { flex: 1, paddingHorizontal: spacing.md },
   celebrationBorder: { borderRadius: radius.card, padding: 2 },
   celebration: {

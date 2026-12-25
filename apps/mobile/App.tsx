@@ -121,6 +121,9 @@ export default function App() {
     setScreen('messages');
   };
 
+  // close() recharge la liste : la conversation bloquée n'y figure plus.
+  const handleBlocked = handleCloseConversation;
+
   const handleNavigateTab = (tab: Tab) => {
     if (tab === 'messages') chat.reloadConversations();
     setScreen(tab);
@@ -238,10 +241,11 @@ export default function App() {
           onRetry={chat.retry}
           onTyping={chat.typing}
           onStopTyping={chat.stopTyping}
+          onBlocked={handleBlocked}
           onBack={handleCloseConversation}
         />
       )}
-      {screen === 'profile' && <ProfileScreen onBack={() => setScreen('home')} />}
+      {screen === 'profile' && <ProfileScreen onBack={() => setScreen('home')} onDeleted={handleLogout} />}
       {screen === 'music' && <MusicEditScreen token={token} onBack={() => setScreen('home')} />}
       <StatusBar style="light" />
     </SafeAreaProvider>

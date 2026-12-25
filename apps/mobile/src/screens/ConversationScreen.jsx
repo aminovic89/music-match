@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import FormAlert from '../components/Alert';
+import IconButton from '../components/IconButton';
+import SafetySheet from '../components/SafetySheet';
 import { LoadingState } from '../components/States';
 import { useKeyboardVisible } from '../components/Screen';
 import Composer from '../components/chat/Composer';
@@ -87,6 +89,8 @@ const MAX_CONTENT_WIDTH = 560;
  * @param {(tempId: string) => void} [props.onRetry]  "Réessayer" sur un message `failed` (reçoit `tempId`, sinon `id`).
  * @param {() => void} [props.onTyping]      Début de saisie (une fois par rafale) → émettre `typing`.
  * @param {() => void} [props.onStopTyping]  3 s sans frappe, champ vidé, envoi, perte de focus, démontage → `stop_typing`.
+ * @param {() => void} [props.onBlocked]    La personne vient d'être bloquée : quitter la conversation. Absent = pas de
+ *                                      bouton "Signaler ou bloquer".
  * @param {() => void} props.onBack     Bouton retour de l'en-tête.
  * @param {number} [props.now]          Horloge injectée (tests).
  *
@@ -133,6 +137,7 @@ export default function ConversationScreen({
   onRetry,
   onTyping,
   onStopTyping,
+  onBlocked,
   onBack,
   now: nowProp,
 }) {
@@ -144,6 +149,7 @@ export default function ConversationScreen({
   const subtitle = peerSubtitle(peer);
 
   const [draft, setDraft] = useState('');
+  const [safetyOpen, setSafetyOpen] = useState(false);
   // Clé du dernier message au moment où l'utilisateur a quitté le bas du
   // fil (null = il suit la conversation).
   const [away, setAway] = useState(null);
@@ -291,7 +297,11 @@ export default function ConversationScreen({
             </Text>
           ) : null}
         </View>
+        {onBlocked && peer ? (
+          <IconButton glyph="⚑" accessibilityLabel={`Signaler ou bloquer ${name}`} onPress={() => setSafetyOpen(true)} />
+        ) : null}
       </View>
+      {safetyOpen ? <SafetySheet user={peer} onClose={() => setSafetyOpen(false)} onDone={onBlocked} /> : null}
 
       <EphemeralNotice ttlHours={ttlHours} />
 

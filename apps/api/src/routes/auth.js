@@ -7,6 +7,9 @@ const { signToken } = require('../utils/jwt');
 const spotify = require('../services/spotify');
 const deezer = require('../services/deezer');
 const { sendPasswordResetEmail } = require('../services/email');
+const {
+  loginLimiter, registerLimiter, forgotPasswordLimiter, resetPasswordLimiter,
+} = require('../middleware/rateLimit');
 
 const router = express.Router();
 
@@ -47,7 +50,7 @@ function toPublicUser(user) {
 }
 
 // POST /api/auth/register
-router.post('/register', async (req, res, next) => {
+router.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const { error, value } = registerSchema.validate(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -80,7 +83,7 @@ router.post('/register', async (req, res, next) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res, next) => {
+router.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const { error, value } = loginSchema.validate(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -103,7 +106,7 @@ router.post('/login', async (req, res, next) => {
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', async (req, res, next) => {
+router.post('/forgot-password', forgotPasswordLimiter, async (req, res, next) => {
   try {
     const { error, value } = forgotPasswordSchema.validate(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });
@@ -136,7 +139,7 @@ router.post('/forgot-password', async (req, res, next) => {
 });
 
 // POST /api/auth/reset-password
-router.post('/reset-password', async (req, res, next) => {
+router.post('/reset-password', resetPasswordLimiter, async (req, res, next) => {
   try {
     const { error, value } = resetPasswordSchema.validate(req.body);
     if (error) return res.status(400).json({ error: error.details[0].message });

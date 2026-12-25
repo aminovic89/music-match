@@ -12,7 +12,7 @@ class ChatError extends Error {
 
 async function getConversationParticipants(conversationId) {
   const result = await db.query(
-    `SELECT c.id, m.user_a_id, m.user_b_id
+    `SELECT c.id, m.user_a_id, m.user_b_id, m.status
      FROM conversations c
      JOIN matches m ON m.id = c.match_id
      WHERE c.id = $1`,
@@ -28,6 +28,11 @@ async function assertParticipant(conversationId, userId) {
   }
   if (conversation.user_a_id !== userId && conversation.user_b_id !== userId) {
     throw new ChatError(403, 'Tu ne fais pas partie de cette conversation');
+  }
+  // Après un blocage, la conversation n'existe plus pour personne. Même
+  // réponse qu'un id inconnu : on ne révèle pas qui a bloqué qui.
+  if (conversation.status === 'blocked') {
+    throw new ChatError(404, 'Conversation introuvable');
   }
   return conversation;
 }
@@ -51,7 +56,7 @@ async function getUserConversations(userId) {
        WHERE conversation_id = c.id AND expires_at > NOW()
        ORDER BY sent_at DESC LIMIT 1
      ) lm ON true
-     WHERE m.user_a_id = $1 OR m.user_b_id = $1
+     WHERE (m.user_a_id = $1 OR m.user_b_id = $1) AND m.status <> 'blocked'
      ORDER BY COALESCE(lm.sent_at, c.created_at) DESC`,
     [userId]
   );

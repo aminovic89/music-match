@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import Button, { buttonClasses, Spinner } from '@/components/Button';
+import DeleteAccount from '@/components/DeleteAccount';
+import TextLink from '@/components/TextLink';
 import FormAlert from '@/components/Alert';
 import PageContainer from '@/components/PageContainer';
 import PageHeader from '@/components/PageHeader';
@@ -73,7 +75,11 @@ export default function ProfilePage() {
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        setUser({ first_name: data.user.first_name, avatar_url: data.user.avatar_url });
+        setUser({
+          first_name: data.user.first_name,
+          avatar_url: data.user.avatar_url,
+          has_password: data.user.has_password !== false,
+        });
         setForm({
           first_name: data.user.first_name || '',
           age: data.user.age || '',
@@ -321,6 +327,13 @@ export default function ProfilePage() {
           </div>
         </StickyBar>
       </form>
+
+      <div className="mt-10 flex flex-col gap-6 border-t border-line py-8">
+        <DeleteAccount hasPassword={user?.has_password} />
+        <p className="text-sm text-muted">
+          <TextLink href="/confidentialite">Comment nous utilisons tes données</TextLink>
+        </p>
+      </div>
     </PageContainer>
   );
 }
