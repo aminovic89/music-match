@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import Button, { buttonClasses, Spinner } from '@/components/Button';
+import BlockedUsers from '@/components/BlockedUsers';
 import DeleteAccount from '@/components/DeleteAccount';
 import TextLink from '@/components/TextLink';
 import FormAlert from '@/components/Alert';
@@ -329,6 +330,7 @@ export default function ProfilePage() {
       </form>
 
       <div className="mt-10 flex flex-col gap-6 border-t border-line py-8">
+        <BlockedUsers />
         <DeleteAccount hasPassword={user?.has_password} />
         <p className="text-sm text-muted">
           <TextLink href="/confidentialite">Comment nous utilisons tes données</TextLink>

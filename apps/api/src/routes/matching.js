@@ -50,4 +50,16 @@ router.get('/matches', requireAuth, async (req, res, next) => {
   }
 });
 
+// GET /api/matching/matches/:userId — fiche d'une personne matchée
+router.get('/matches/:userId', requireAuth, async (req, res, next) => {
+  try {
+    if (Joi.string().uuid().required().validate(req.params.userId).error) {
+      return res.status(400).json({ error: "id d'utilisateur invalide" });
+    }
+    res.json({ profile: await matching.getMatchProfile(req.userId, req.params.userId) });
+  } catch (err) {
+    handleMatchingError(err, res, next);
+  }
+});
+
 module.exports = router;

@@ -7,6 +7,7 @@ import Button, { Spinner, focusRing } from '../Button';
 import FormAlert from '../Alert';
 import Icon from '../Icon';
 import { LoadingState } from '../States';
+import MatchProfileDialog from '../MatchProfileDialog';
 import SafetyDialog from '../SafetyDialog';
 import Composer from './Composer';
 import MessageBubble, { DaySeparator, EphemeralNotice, TypingIndicator } from './MessageBubble';
@@ -78,8 +79,8 @@ const scrollBehavior = () =>
  * @param {(tempId: string) => void} [props.onRetry]  "Réessayer" sur un message `failed` (reçoit `tempId`, sinon `id`).
  * @param {() => void} [props.onTyping]      Début de saisie (une fois par rafale) → émettre `typing`.
  * @param {() => void} [props.onStopTyping]  3 s sans frappe, champ vidé, envoi, perte de focus, démontage → `stop_typing`.
- * @param {() => void} [props.onBlocked]   La personne vient d'être bloquée : quitter la conversation. Absent = pas de
- *                                      bouton "Signaler ou bloquer".
+ * @param {() => void} [props.onBlocked]   La personne vient d'être bloquée : quitter la conversation. Absent = ni
+ *                                      fiche profil ni bouton "Signaler ou bloquer".
  * @param {string} [props.backHref]     Lien retour (mobile). Défaut `/messages`.
  * @param {(event) => void} [props.onBack]   Appelé au clic sur retour, avant la navigation (annulable par preventDefault).
  * @param {'h1'|'h2'} [props.headingLevel]  Défaut 'h2' (la page porte déjà un h1 "Messages").
@@ -136,6 +137,7 @@ export default function ConversationView({
 
   const [draft, setDraft] = useState('');
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   // Clé du dernier message au moment où l'utilisateur a quitté le bas du
   // fil (null = il suit la conversation).
   const [away, setAway] = useState(null);
@@ -255,7 +257,7 @@ export default function ConversationView({
         >
           <Icon name="chevronLeft" className="size-6" />
         </Link>
-        <div className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2">
+        <div className="relative flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2">
           <Avatar avatarUrl={peer?.avatar_url} firstName={peer?.first_name} size={40} />
           <div className="flex min-w-0 flex-col">
             <Heading
@@ -263,7 +265,18 @@ export default function ConversationView({
               tabIndex={-1}
               className="truncate text-base font-semibold tracking-tight text-fg outline-none"
             >
-              {name}
+              {onBlocked && peer ? (
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
+                  aria-label={`${name}, voir le profil`}
+                  className={`max-w-full cursor-pointer truncate rounded after:absolute after:inset-0 after:rounded-xl hover:text-accent-text ${focusRing}`}
+                >
+                  {name}
+                </button>
+              ) : (
+                name
+              )}
             </Heading>
             {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
           </div>
@@ -280,6 +293,9 @@ export default function ConversationView({
           </button>
         )}
       </header>
+      {profileOpen && (
+        <MatchProfileDialog user={peer} onClose={() => setProfileOpen(false)} onBlocked={onBlocked} />
+      )}
       {safetyOpen && <SafetyDialog user={peer} onClose={() => setSafetyOpen(false)} onDone={onBlocked} />}
 
       {/* État de la connexion : toujours monté pour être annoncé. */}

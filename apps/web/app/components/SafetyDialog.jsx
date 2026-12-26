@@ -5,7 +5,7 @@ import Button from './Button';
 import Dialog from './Dialog';
 import FormAlert from './Alert';
 import { focusRing } from './Button';
-import { API, getToken } from './chat/chatApi';
+import { apiSend } from './chat/chatApi';
 
 // Mêmes motifs que l'API (services/moderation.js) et le mobile.
 const REASONS = [
@@ -16,23 +16,6 @@ const REASONS = [
   { id: 'spam', label: 'Spam ou arnaque' },
   { id: 'other', label: 'Autre raison' },
 ];
-
-async function post(path, body) {
-  let res;
-  try {
-    res = await fetch(`${API}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify(body || {}),
-    });
-  } catch {
-    throw new Error('Impossible de joindre le serveur. Vérifie ta connexion.');
-  }
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || `Erreur ${res.status}`);
-  }
-}
 
 /**
  * Signaler et/ou bloquer une personne. Signaler bloque toujours.
@@ -53,8 +36,8 @@ export default function SafetyDialog({ user, onClose, onDone }) {
     setError(null);
     try {
       const base = `/api/users/${encodeURIComponent(user.id)}`;
-      if (action === 'report') await post(`${base}/report`, { reason, details });
-      else await post(`${base}/block`);
+      if (action === 'report') await apiSend('POST', `${base}/report`, { reason, details });
+      else await apiSend('POST', `${base}/block`);
       onDone();
     } catch (err) {
       setError(err.message);
@@ -66,7 +49,7 @@ export default function SafetyDialog({ user, onClose, onDone }) {
     <Dialog title={`Signaler ou bloquer ${user.first_name}`} onClose={onClose} busy={!!busy}>
       <p className="text-sm leading-relaxed text-muted">
         Dans les deux cas, vous ne vous verrez plus et votre conversation disparaît. {user.first_name} ne
-        reçoit aucune notification. Le blocage est définitif.
+        reçoit aucune notification. Tu pourras débloquer cette personne depuis ton profil.
       </p>
 
       <fieldset className="flex flex-col">

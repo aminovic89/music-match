@@ -12,11 +12,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet(path) {
-  const token = getToken();
+export const apiGet = (path) => apiSend('GET', path);
+
+export async function apiSend(method, path, body) {
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  if (body) headers['Content-Type'] = 'application/json';
   let res;
   try {
-    res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    res = await fetch(`${API}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   } catch {
     throw new ApiError(0, 'Impossible de joindre le serveur. Vérifie ta connexion.');
   }
