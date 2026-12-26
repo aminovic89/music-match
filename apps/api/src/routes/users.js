@@ -168,6 +168,28 @@ router.post('/:id/block', requireAuth, async (req, res, next) => {
   }
 });
 
+// DELETE /api/users/:id/block — débloquer
+router.delete('/:id/block', requireAuth, async (req, res, next) => {
+  try {
+    if (userIdSchema.validate(req.params.id).error) {
+      return res.status(400).json({ error: "id d'utilisateur invalide" });
+    }
+    await moderation.unblockUser(req.userId, req.params.id);
+    res.json({ blocked: false });
+  } catch (err) {
+    handleModerationError(err, res, next);
+  }
+});
+
+// GET /api/users/me/blocks — personnes que j'ai bloquées
+router.get('/me/blocks', requireAuth, async (req, res, next) => {
+  try {
+    res.json({ users: await moderation.getBlockedUsers(req.userId) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/users/:id/report — signale ET bloque
 router.post('/:id/report', requireAuth, reportLimiter, async (req, res, next) => {
   try {

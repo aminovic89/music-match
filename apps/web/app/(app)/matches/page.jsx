@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Avatar from '@/components/Avatar';
-import { buttonClasses } from '@/components/Button';
+import { buttonClasses, focusRing } from '@/components/Button';
+import MatchProfileDialog from '@/components/MatchProfileDialog';
 import FormAlert from '@/components/Alert';
 import Icon from '@/components/Icon';
 import PageContainer from '@/components/PageContainer';
@@ -28,6 +29,7 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [matches, setMatches] = useState([]);
+  const [opened, setOpened] = useState(null);
 
   useEffect(() => {
     if (!token) {
@@ -92,12 +94,20 @@ export default function MatchesPage() {
             return (
               <li
                 key={match.id}
-                className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card"
+                className="relative flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card"
               >
                 <Avatar avatarUrl={match.avatar_url} firstName={match.first_name} size={56} ring />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="truncate text-base font-semibold text-fg">
-                    {match.first_name}, {match.age}
+                    {/* after:inset-0 : toute la carte ouvre la fiche. */}
+                    <button
+                      type="button"
+                      onClick={() => setOpened({ id: match.user_id, first_name: match.first_name })}
+                      aria-label={`Voir le profil de ${match.first_name}, ${match.age} ans`}
+                      className={`cursor-pointer rounded after:absolute after:inset-0 after:rounded-2xl hover:text-accent-text ${focusRing}`}
+                    >
+                      {match.first_name}, {match.age}
+                    </button>
                   </p>
                   {match.city && <p className="truncate text-sm text-muted">{match.city}</p>}
                   {(matchedOn || expiresOn) && (
@@ -121,7 +131,7 @@ export default function MatchesPage() {
                     className={buttonClasses({
                       variant: 'secondary',
                       fullWidth: false,
-                      className: 'w-full sm:w-auto',
+                      className: 'relative z-10 w-full sm:w-auto',
                     })}
                   >
                     <Icon name="chat" />
@@ -132,6 +142,18 @@ export default function MatchesPage() {
             );
           })}
         </ul>
+      )}
+
+      {opened && (
+        <MatchProfileDialog
+          user={opened}
+          canWrite
+          onClose={() => setOpened(null)}
+          onBlocked={() => {
+            setMatches((list) => list.filter((m) => m.user_id !== opened.id));
+            setOpened(null);
+          }}
+        />
       )}
     </PageContainer>
   );

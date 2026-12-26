@@ -9,6 +9,7 @@ const DISCOVER_POOL_SIZE = 1000;
 const DISCOVER_RESULT_SIZE = 20;
 const MAX_SHARED_ARTISTS = 5;
 const MAX_SHARED_MOODS = 3;
+const MAX_PROFILE_ARTISTS = 8;
 
 class MatchingError extends Error {
   constructor(status, message) {
@@ -251,9 +252,35 @@ async function getUserMatches(userId) {
   return result.rows;
 }
 
+// Fiche d'une personne avec qui on a matché. Reste accessible après
+// l'expiration du match, comme la conversation ; jamais après un blocage.
+async function getMatchProfile(userId, otherId) {
+  const { rows } = await db.query(
+    `SELECT u.id, u.first_name, u.avatar_url, u.age, u.city, m.score, mp.top_artists, mp.top_moods
+     FROM matches m
+     JOIN users u ON u.id = $2
+     LEFT JOIN music_profiles mp ON mp.user_id = u.id
+     WHERE m.status <> 'blocked'
+       AND ((m.user_a_id = $1 AND m.user_b_id = $2) OR (m.user_a_id = $2 AND m.user_b_id = $1))`,
+    [userId, otherId]
+  );
+  const other = rows[0];
+  if (!other) throw new MatchingError(404, 'Profil introuvable');
+
+  const mine = await getMusicProfile(userId);
+  return {
+    ...other,
+    top_artists: (other.top_artists || []).slice(0, MAX_PROFILE_ARTISTS),
+    top_moods: (other.top_moods || []).slice(0, MAX_SHARED_MOODS),
+    shared_artists: sharedItems(mine?.top_artists, other.top_artists, MAX_SHARED_ARTISTS),
+    shared_moods: sharedItems(mine?.top_moods, other.top_moods, MAX_SHARED_MOODS),
+  };
+}
+
 module.exports = {
   MatchingError,
   getDiscoverCandidates,
   likeUser,
   getUserMatches,
+  getMatchProfile,
 };

@@ -4,17 +4,21 @@ import { useEffect, useId, useRef } from 'react';
 import Icon from './Icon';
 import { focusRing } from './Button';
 
-// Fenêtre modale sur <dialog> natif : focus piégé, Échap et retour du focus
-// au bouton d'origine sont gérés par le navigateur. À monter seulement quand
-// elle est ouverte. `busy` empêche de la fermer pendant un envoi.
+// Fenêtre modale sur <dialog> natif : focus piégé et Échap sont gérés par le
+// navigateur. À monter seulement quand elle est ouverte. `busy` empêche de la fermer pendant un envoi.
 export default function Dialog({ title, onClose, busy = false, children }) {
   const ref = useRef(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      // React a déjà retiré le <dialog> : le navigateur ne rend pas le focus.
+      opener?.focus?.({ preventScroll: true });
+    };
   }, []);
 
   return (

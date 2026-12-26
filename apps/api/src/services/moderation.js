@@ -56,4 +56,38 @@ async function reportUser(userId, targetId, { reason, details }) {
   });
 }
 
-module.exports = { ModerationError, REPORT_REASONS, blockUser, reportUser };
+async function getBlockedUsers(userId) {
+  const { rows } = await db.query(
+    `SELECT u.id, u.first_name, u.avatar_url, b.created_at AS blocked_at
+     FROM blocks b JOIN users u ON u.id = b.blocked_id
+     WHERE b.blocker_id = $1
+     ORDER BY b.created_at DESC`,
+    [userId]
+  );
+  return rows;
+}
+
+// Inverse de applyBlock : le match et sa conversation reviennent, sauf si
+// l'autre personne a bloqué aussi. Un signalement déjà envoyé reste enregistré.
+async function unblockUser(userId, targetId) {
+  await db.withTransaction(async (client) => {
+    await client.query('DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [userId, targetId]);
+    await client.query(
+      `UPDATE matches
+       SET status = (CASE WHEN expires_at > NOW() THEN 'active' ELSE 'expired' END)::match_status
+       WHERE status = 'blocked'
+         AND ((user_a_id = $1 AND user_b_id = $2) OR (user_a_id = $2 AND user_b_id = $1))
+         AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = $2 AND blocked_id = $1)`,
+      [userId, targetId]
+    );
+  });
+}
+
+module.exports = {
+  ModerationError,
+  REPORT_REASONS,
+  blockUser,
+  unblockUser,
+  getBlockedUsers,
+  reportUser,
+};

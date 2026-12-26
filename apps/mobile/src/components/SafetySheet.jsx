@@ -45,7 +45,7 @@ export default function SafetySheet({ user, onClose, onDone }) {
   return (
     <Sheet title={`Signaler ou bloquer ${user.first_name}`} onClose={onClose} busy={!!busy}>
       <Text style={typography.subtitle}>
-        {`Dans les deux cas, vous ne vous verrez plus et votre conversation disparaît. ${user.first_name} ne reçoit aucune notification. Le blocage est définitif.`}
+        {`Dans les deux cas, vous ne vous verrez plus et votre conversation disparaît. ${user.first_name} ne reçoit aucune notification. Tu pourras débloquer cette personne depuis ton profil, sur le site web.`}
       </Text>
       <RadioGroup label="Pourquoi signaler ?" style={styles.reasons}>
         {REASONS.map((r) => (
